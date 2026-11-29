@@ -1033,6 +1033,84 @@ test('streaks and pokes: ranked, one poke per person per day, and an optional Te
   }
 });
 
+test('Telegram reminders: one list a day-time, once per task, and nothing for work that was rolled back', async () => {
+  const { lead, m1 } = sessions;
+  const { sweepReminders } = await import('../server/services/notifications');
+  const sent: { chat: string; text: string }[] = [];
+  let blocked = false;
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: any, init?: any) => {
+    if (String(input).startsWith('https://api.telegram.org/')) {
+      if (blocked) return new Response('{"ok":false,"description":"Forbidden: bot was blocked by the user"}', { status: 403 });
+      const body = JSON.parse(init.body);
+      sent.push({ chat: String(body.chat_id), text: body.text });
+      return new Response('{"ok":true}', { status: 200 });
+    }
+    return realFetch(input, init);
+  }) as typeof fetch;
+  Object.assign(process.env, { TELEGRAM_BOT_TOKEN: 'test-token', TELEGRAM_BOT_USERNAME: '@SameakkiBot', TELEGRAM_WEBHOOK_SECRET: 's3cret' });
+  const wait = (ms = 300) => new Promise(r => setTimeout(r, ms));
+  const reminders = () => sent.filter(m => m.chat === '5151' && m.text.includes('⏰'));
+  try {
+    const url = (await m1.post('/api/telegram/link', { language: 'en' })).body.url as string;
+    await fetch(`${base}/api/telegram/webhook`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-telegram-bot-api-secret-token': 's3cret' },
+      body: JSON.stringify({ message: { text: `/start ${url.split('start=')[1]}`, chat: { id: 5151, type: 'private' } } }),
+    });
+    assert.equal((await m1.get('/api/telegram')).body.linked, true);
+
+    assert.equal((await lead.post(`/api/groups/${ids.g1}/tasks`, { title: 'Soon A', assignedTo: ids.m1, dueDate: day(1) })).status, 201);
+    assert.equal((await lead.post(`/api/groups/${ids.g1}/tasks`, { title: 'Late B', assignedTo: ids.m1, dueDate: day(-1) })).status, 201);
+    await wait();
+    sent.length = 0;
+
+    // At night (03:00 Cambodia) nobody is woken
+    assert.equal(await sweepReminders(new Date('2026-11-20T20:00:00Z')), 0);
+    assert.equal(reminders().length, 0);
+
+    // In the daytime they get one list with both tasks
+    assert.ok((await sweepReminders(new Date('2026-11-20T03:00:00Z'))) >= 2);
+    await wait();
+    assert.equal(reminders().length, 1, 'one message, not one per task');
+    const text = reminders()[0].text;
+    assert.match(text, /Overdue[\s\S]*Late B/);
+    assert.match(text, /Due soon[\s\S]*Soon A/);
+
+    // The same reminders are never sent twice
+    assert.equal(await sweepReminders(new Date('2026-11-20T04:00:00Z')), 0);
+    await wait();
+    assert.equal(reminders().length, 1);
+    assert.ok((await m1.get('/api/notifications')).body.items.some((i: Json) => i.type === 'task_overdue' && i.params.title === 'Late B'), 'the bell has it too');
+
+    // An import that fails halfway sends nothing about the rows that were rolled back
+    sent.length = 0;
+    const bad = await lead.post(`/api/groups/${ids.g1}/tasks/import`, {
+      tasks: [
+        { title: 'Rolled back one', assignedTo: ids.m1, dueDate: day(9) },
+        { title: 'Rolled back two', assignedTo: '00000000-0000-4000-8000-000000000000', dueDate: day(9) },
+      ],
+    });
+    assert.equal(bad.status, 400);
+    await wait();
+    assert.ok(!sent.some(m => m.text.includes('Rolled back')), 'no message for work that never happened');
+
+    // A committed import does reach them
+    assert.equal((await lead.post(`/api/groups/${ids.g1}/tasks/import`, { tasks: [{ title: 'Kept one', assignedTo: ids.m1, dueDate: day(9) }] })).status, 201);
+    await wait();
+    assert.ok(sent.some(m => m.chat === '5151' && m.text.includes('Kept one')));
+
+    // When the person blocks the bot, we stop trying
+    blocked = true;
+    await lead.post(`/api/groups/${ids.g1}/tasks`, { title: 'After block', assignedTo: ids.m1, dueDate: day(9) });
+    await wait();
+    assert.equal((await m1.get('/api/telegram')).body.linked, false, 'disconnected after Telegram said the bot was blocked');
+  } finally {
+    globalThis.fetch = realFetch;
+    for (const key of ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_BOT_USERNAME', 'TELEGRAM_WEBHOOK_SECRET']) delete process.env[key];
+  }
+});
+
 test('a person can choose their own username to sign in with', async () => {
   const { m1, m2 } = sessions;
   const profile = (who: Client, name: string, username?: string) => who.patch('/api/users/me', { name, ...(username !== undefined ? { username } : {}) });

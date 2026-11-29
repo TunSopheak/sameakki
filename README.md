@@ -131,7 +131,12 @@ On the Tasks page, a leader taps **Import tasks** and pastes a table from Google
 
 Without these settings, everything works and notifications show only in the bell.
 
-When a person connects Telegram, the same notifications are also sent there (new task, ready for review, approved, changes requested, comments, plan ending), in the language they use in the app. A checkbox in **My settings** limits it to pokes only. Reactions, date reminders and password resets stay in the app (`server/services/notifications.ts`, `shared/notificationText.ts`).
+When a person connects Telegram, the same notifications are also sent there (new task, ready for review, approved, changes requested, comments, plan ending), in the language they use in the app. A checkbox in **My settings** limits it to pokes only. Reactions and password resets stay in the app (`server/services/notifications.ts`, `shared/notificationText.ts`).
+
+- **Deadline reminders:** while the server runs, it checks every 15 minutes and sends each person one list of their tasks that are due today or tomorrow, or overdue (up to 7 days). Each task is reminded once, and only between 07:00 and 20:59 Cambodia time. The same reminders are in the app bell.
+- **After the save:** a message is sent only after the change is saved, so a failed import never sends messages about tasks that were not created.
+- **Blocked bot:** if a person blocks the bot, Telegram tells us and we disconnect them. Failed sends are written to the server log as `[telegram]` lines (never the token).
+- On a host that sleeps when idle, reminders are only sent while the server is awake.
 
 A bot can only write to a person after that person presses Start once. This is a Telegram rule, so the app shows a one-tap **Connect Telegram** card on the streak ranking.
 

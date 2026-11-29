@@ -5,6 +5,19 @@ import { config } from '../config';
 /** Query API shared by pg and PGlite. */
 export interface Queryable {
   query<T = any>(sql: string, params?: unknown[]): Promise<{ rows: T[] }>;
+  /** Inside a transaction: run this once the transaction has committed (never when it rolls back). Missing outside one. */
+  afterCommit?: (callback: () => void | Promise<void>) => void;
+}
+
+type AfterCommit = () => void | Promise<void>;
+
+/** Runs the callbacks of a committed transaction. A failing one never affects the others or the request. */
+function runAfterCommit(callbacks: AfterCommit[]) {
+  for (const callback of callbacks) {
+    Promise.resolve()
+      .then(callback)
+      .catch(err => console.warn('[db] after-commit task failed:', (err as Error).message));
+  }
 }
 
 export interface Database extends Queryable {
@@ -40,10 +53,12 @@ async function createPostgres(): Promise<Database> {
     query: (sql, params) => pool.query(sql, params as any[]) as any,
     async transaction(fn) {
       const client = await pool.connect();
+      const later: AfterCommit[] = [];
       try {
         await client.query('BEGIN');
-        const result = await fn({ query: (sql, params) => client.query(sql, params as any[]) as any });
+        const result = await fn({ query: (sql, params) => client.query(sql, params as any[]) as any, afterCommit: cb => later.push(cb) });
         await client.query('COMMIT');
+        runAfterCommit(later);
         return result;
       } catch (err) {
         await client.query('ROLLBACK').catch(() => {});
@@ -71,9 +86,13 @@ async function createPglite(): Promise<Database> {
     kind: 'pglite',
     query: (sql, params) => db.query(sql, params as any[]) as any,
     transaction(fn) {
-      const run = queue.then(() =>
-        db.transaction(tx => fn({ query: (sql, params) => tx.query(sql, params as any[]) as any }))
-      );
+      const later: AfterCommit[] = [];
+      const run = queue
+        .then(() => db.transaction(tx => fn({ query: (sql, params) => tx.query(sql, params as any[]) as any, afterCommit: cb => later.push(cb) })))
+        .then(result => {
+          runAfterCommit(later);
+          return result;
+        });
       queue = run.catch(() => undefined);
       return run;
     },

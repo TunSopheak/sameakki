@@ -2,6 +2,7 @@ import { createApp } from './app';
 import { config } from './config';
 import { closeDb, getDb } from './db';
 import { runMigrations } from './db/migrate';
+import { startReminderSweep } from './services/notifications';
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -32,8 +33,11 @@ async function main() {
     console.log(`[server] listening on port ${config.port}`);
   });
 
+  const stopReminders = startReminderSweep();
+
   const shutdown = (signal: string) => {
     console.log(`[server] ${signal} received, shutting down`);
+    stopReminders();
     server.close(async () => {
       await closeDb();
       process.exit(0);

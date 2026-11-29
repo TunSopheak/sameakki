@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { describeNotification } from '../shared/notificationText';
-import { NOT_FOR_TELEGRAM, isStop, notificationMessage, pokeMessage, startToken, webhookSecretValid } from '../server/services/telegram';
+import { NOT_FOR_TELEGRAM, isStop, notificationMessage, pokeMessage, reminderMessage, startToken, webhookSecretValid } from '../server/services/telegram';
 
 test('the app and Telegram say the same thing, in the chosen language', () => {
   const n = { type: 'task_assigned' as const, actorName: 'Dara', params: { title: 'Login screen', dueDate: '2026-11-20' } };
@@ -56,4 +56,20 @@ test('the webhook only trusts the secret we gave Telegram', () => {
     if (before === undefined) delete process.env.TELEGRAM_WEBHOOK_SECRET;
     else process.env.TELEGRAM_WEBHOOK_SECRET = before;
   }
+});
+
+test('the reminder is one short list: overdue first, then due soon, in the chosen language', () => {
+  const items = [
+    { type: 'task_due_soon' as const, title: 'Soon A', dueDate: '2026-11-21' },
+    { type: 'task_overdue' as const, title: 'Late B', dueDate: '2026-11-19' },
+  ];
+  const en = reminderMessage(items, 'en', 'https://app.example');
+  assert.ok(en.indexOf('Late B') < en.indexOf('Soon A'), 'overdue comes first');
+  assert.ok(en.endsWith('https://app.example'));
+  assert.match(reminderMessage(items, 'km'), /ហួសថ្ងៃកំណត់[\s\S]*Late B[\s\S]*ជិតដល់ថ្ងៃកំណត់[\s\S]*Soon A/);
+
+  const many = Array.from({ length: 14 }, (_, i) => ({ type: 'task_due_soon' as const, title: `Task ${i}`, dueDate: '2026-11-21' }));
+  const long = reminderMessage(many, 'en');
+  assert.equal(long.split('\n').filter(l => l.startsWith('•')).length, 10, 'only the first 10 are listed');
+  assert.match(long, /and 4 more in the app/);
 });
