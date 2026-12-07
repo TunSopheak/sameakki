@@ -10,6 +10,7 @@ import { cardCount, isOverdue, matchesScope, matchesWhen, myBatches } from '../l
 import type { PagePreset } from '../lib/pagePreset';
 import { Icons } from './icons';
 import { StreakBoard } from './StreakBoard';
+import { ProgressCharts } from './ProgressCharts';
 
 interface OverviewDashboardProps {
   onGoToTab: (tab: 'dashboard' | 'tasks' | 'daily' | 'members' | 'report', preset?: Omit<PagePreset, 'page'>) => void;
@@ -196,6 +197,8 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
           </div>
         </div>
       </div>
+
+      <ProgressCharts onOpenTasks={preset => onGoToTab('tasks', preset)} />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-4">

@@ -113,6 +113,16 @@ The Overview, Daily ToDo and Tasks pages look and work the same way (`FilterCont
 - The numbers on the buttons count cards, and a team task is one card. The rules are in `client/src/lib/taskFilters.ts`.
 - The Overview has a **Today** row and cards that open Tasks or Daily ToDo already filtered (`client/src/lib/pagePreset.ts`).
 
+### Progress charts
+
+The Overview has three charts once the group has a task (`client/src/components/ProgressCharts.tsx`, with the counting in `client/src/lib/charts.ts`):
+
+- **Tasks by status:** a ring with the share of To do, In progress, Waiting for review and Approved. Tapping a state opens Tasks with that filter.
+- **Progress over time:** lines for all tasks, tasks sent for review and tasks approved, one point per day for up to 30 days. A task counts from the dates it has now, so a reopened task is no longer approved.
+- **Progress by member:** one bar per person, with the most unfinished work at the top.
+
+Each person's task counts once, like the Progress card, so a team task for five people counts as five.
+
 ### Import tasks
 
 On the Tasks page, a leader taps **Import tasks** and pastes a table from Google Sheets or Excel (or picks a CSV file).

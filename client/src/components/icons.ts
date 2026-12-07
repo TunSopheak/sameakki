@@ -1,5 +1,8 @@
 import {
   ArrowLeft,
+  ChartBar,
+  ChartLine,
+  ChartPie,
   ArrowRight,
   Lightbulb,
   CheckCheck,
@@ -72,6 +75,9 @@ import {
 /** One icon per meaning. Write <Icons.edit /> instead of picking an icon in each file. */
 export const Icons = {
   home: LayoutDashboard,
+  chartStatus: ChartPie,
+  chartTrend: ChartLine,
+  chartMembers: ChartBar,
   daily: CheckSquare,
   tasks: ClipboardList,
   list: LayoutList,
