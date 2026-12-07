@@ -2,7 +2,7 @@ import { roleKm } from '../services/roleLabels';
 import { Router } from 'express';
 import { z } from 'zod';
 import { getDb } from '../db';
-import { ROLES } from '../../shared/types';
+import { PALETTES, ROLES } from '../../shared/types';
 import { AVATAR_KEYS } from '../../shared/avatars';
 import { requireSuperAdmin } from '../services/access';
 import { logActivity } from '../services/activity';
@@ -45,6 +45,13 @@ usersRouter.patch('/users/me/avatar', async (req, res) => {
   const { avatar } = z.object({ avatar: z.enum(AVATAR_KEYS) }).parse(req.body);
   const db = await getDb();
   await db.query('UPDATE users SET avatar = $2 WHERE id = $1', [req.user!.id, avatar]);
+  res.status(204).end();
+});
+
+usersRouter.patch('/users/me/palette', async (req, res) => {
+  const { palette } = z.object({ palette: z.enum(PALETTES) }).parse(req.body);
+  const db = await getDb();
+  await db.query('UPDATE users SET palette = $2 WHERE id = $1', [req.user!.id, palette]);
   res.status(204).end();
 });
 

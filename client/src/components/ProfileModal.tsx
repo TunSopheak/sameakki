@@ -7,6 +7,8 @@ import { Avatar } from './Avatar';
 import { Icons } from './icons';
 import { PasswordInput } from './PasswordInput';
 import { TelegramConnect } from './TelegramConnect';
+import { PalettePicker } from './PalettePicker';
+import { applyPalette } from '../lib/palette';
 
 interface ProfileModalProps {
   isOpen: boolean;
@@ -17,8 +19,13 @@ const input =
   'h-10 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm transition-colors focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand/40';
 
 export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) => {
-  const { currentUser, updateProfile, updateMemberSpecialty, activeGroup, activeGroupMembers, language, t } = useApp();
-  useEscape(isOpen, onClose);
+  const { currentUser, updateProfile, updateMemberSpecialty, activeGroup, activeGroupMembers, language, t, palette, setPalette } = useApp();
+  const [look, setLook] = useState(palette);
+  const close = () => {
+    applyPalette(palette);
+    onClose();
+  };
+  useEscape(isOpen, close);
   // Specialty is per group, or the account one without a group
   const membership = activeGroupMembers.find(m => m.id === currentUser.id);
   const [name, setName] = useState('');
@@ -41,6 +48,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
     setNewPassword('');
     setError('');
     setShowPassword(false);
+    setLook(palette);
     // Reset only when opened
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
@@ -60,6 +68,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
       const login = username.trim().toLowerCase();
       await updateProfile(membership ? { name, nameKm, username: login } : { name, nameKm, specialty, username: login });
       if (membership && specialty.trim() !== (membership.specialty ?? '')) await updateMemberSpecialty(currentUser.id, specialty.trim());
+      if (look !== palette) await setPalette(look);
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -89,7 +98,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
               <h2 className="text-base font-bold text-black">{t.mySettings}</h2>
               <p className="truncate text-xs text-neutral-500">{currentUser.email}</p>
             </div>
-            <button type="button" onClick={onClose} aria-label={t.cancel} className="-mr-1 rounded-lg p-1.5 text-neutral-400 hover:bg-neutral-100 hover:text-black">
+            <button type="button" onClick={close} aria-label={t.cancel} className="-mr-1 rounded-lg p-1.5 text-neutral-400 hover:bg-neutral-100 hover:text-black">
               <Icons.close className="size-5" />
             </button>
           </div>
@@ -125,6 +134,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
               />,
               membership ? t.specialtyGroupHint : undefined
             )}
+
+            <PalettePicker
+              value={look}
+              onChange={next => {
+                setLook(next);
+                applyPalette(next);
+              }}
+            />
 
             <TelegramConnect />
 
@@ -164,7 +181,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
           </div>
 
           <div className="flex justify-end gap-2 px-5 pb-5 pt-1">
-            <button type="button" onClick={onClose} className="h-10 rounded-lg px-4 text-sm font-medium text-neutral-600 hover:bg-neutral-100">
+            <button type="button" onClick={close} className="h-10 rounded-lg px-4 text-sm font-medium text-neutral-600 hover:bg-neutral-100">
               {t.cancel}
             </button>
             <button

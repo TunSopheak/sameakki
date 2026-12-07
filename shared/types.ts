@@ -3,6 +3,9 @@
 export const ROLES = ['super_admin', 'team_lead', 'member', 'viewer'] as const;
 export type Role = (typeof ROLES)[number];
 
+export const PALETTES = ['angkor', 'jade', 'mekong'] as const;
+export type Palette = (typeof PALETTES)[number];
+
 export const TASK_PRIORITIES = ['low', 'medium', 'high', 'urgent'] as const;
 export type TaskPriority = (typeof TASK_PRIORITIES)[number];
 
@@ -31,6 +34,8 @@ export interface User {
   email: string;
   /** Sign-in name. Only sent to the person themselves. */
   username?: string;
+  /** Only sent to the person themselves */
+  palette?: Palette;
   avatar?: string;
   role: Role;
   specialty?: string;

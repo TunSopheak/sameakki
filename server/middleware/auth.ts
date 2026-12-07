@@ -8,7 +8,7 @@ import type { User } from '../../shared/types';
 import { forbidden, unauthorized } from './errors';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
-const STILL_ALLOWED = /^\/api\/(auth\/change-password|notifications\/(read-all|[^/]+\/read)|users\/me(\/avatar)?)\/?$/;
+const STILL_ALLOWED = /^\/api\/(auth\/change-password|notifications\/(read-all|[^/]+\/read)|users\/me(\/avatar|\/palette)?)\/?$/;
 
 export const AUTH_COOKIE = 'sameakki_token';
 // Old cookie name, still accepted so nobody is signed out
@@ -64,7 +64,7 @@ export const requireAuth: RequestHandler = async (req, _res, next) => {
   }
 
   const db = await getDb();
-  const { rows } = await db.query(`SELECT ${USER_COLUMNS}, username, expires_at, must_change_password, token_version FROM users WHERE id = $1 AND is_active = 1`, [userId]);
+  const { rows } = await db.query(`SELECT ${USER_COLUMNS}, username, palette, expires_at, must_change_password, token_version FROM users WHERE id = $1 AND is_active = 1`, [userId]);
   if (!rows[0]) return next(unauthorized());
   if (rows[0].token_version !== version) return next(unauthorized('Your session has expired. Please sign in again.'));
   const plan = planState(rows[0]);

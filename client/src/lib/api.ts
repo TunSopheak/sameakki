@@ -103,6 +103,7 @@ export const api = {
     patch(`/groups/${groupId}/members/${userId}/specialty`, { specialty }),
   updateProfile: (data: { name: string; nameKm?: string; specialty?: string; username?: string }) => patch('/users/me', data),
   updateAvatar: (avatar: string) => patch('/users/me/avatar', { avatar }),
+  updatePalette: (palette: string) => patch('/users/me/palette', { palette }),
   updateUserRole: (userId: string, role: Role, groupId?: string) => patch(`/users/${userId}/role`, { role, groupId }),
 
   createTask: (

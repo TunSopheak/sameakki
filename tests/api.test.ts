@@ -1146,6 +1146,28 @@ test('a person can choose their own username to sign in with', async () => {
   assert.equal((await profile(m2, 'Mem Two', '')).status, 204);
 });
 
+test('the colour look is saved on the account and shown to its owner only', async () => {
+  const { m1, m2 } = sessions;
+  const me = async (who: Client) => (await who.get('/api/bootstrap')).body;
+
+  assert.equal((await me(m1)).currentUser.palette, 'angkor', 'Angkor is the default');
+  assert.equal((await m1.patch('/api/users/me/palette', { palette: 'neon' })).status, 400, 'only the known looks');
+  assert.equal((await m1.patch('/api/users/me/palette', { palette: 'jade' })).status, 204);
+
+  const own = await me(m1);
+  assert.equal(own.currentUser.palette, 'jade');
+  assert.ok(own.users.every((u: Json) => u.palette === undefined || u.id === own.currentUser.id), 'nobody else sees it');
+  assert.equal((await me(m2)).currentUser.palette, 'angkor', 'each person has their own');
+
+  // It comes back with the login, on any device
+  const login = await newClient().post('/api/auth/login', { email: 'm1@test.local', password: temp.m1 });
+  assert.equal(login.body.user.palette, 'jade');
+
+  assert.equal((await m1.patch('/api/users/me/palette', { palette: 'mekong' })).status, 204, 'the blue look too');
+  assert.equal((await me(m1)).currentUser.palette, 'mekong');
+  assert.equal((await m1.patch('/api/users/me/palette', { palette: 'angkor' })).status, 204);
+});
+
 test('a new due date on a team task changes it for everyone, except approved copies', async () => {
   const { lead, m1, m2 } = sessions;
   const read = async (id: string) => (await lead.get('/api/bootstrap')).body.tasks.find((x: Json) => x.id === id);

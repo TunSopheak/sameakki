@@ -10,10 +10,8 @@ import { Icons } from './icons';
 
 type OpenTasks = (preset?: Omit<PagePreset, 'page'>) => void;
 
-/** Finished work first, so the coloured part grows from the left (and from the top of the ring). */
 const DRAW_ORDER: TaskStatus[] = ['approved', 'ready_for_review', 'in_progress', 'todo'];
 
-// Full class names, so Tailwind keeps them. The colours are theme tokens, so dark mode follows.
 const STROKE: Record<TaskStatus, string> = {
   approved: 'stroke-brand',
   ready_for_review: 'stroke-brand-ink/50',
@@ -41,7 +39,6 @@ const CardTitle: React.FC<{ icon: React.ComponentType<{ className?: string }>; t
   </div>
 );
 
-/** The three progress charts on the Overview. Nothing is shown until the group has a task. */
 export const ProgressCharts: React.FC<{ onOpenTasks: OpenTasks }> = ({ onOpenTasks }) => {
   const { activeGroupTasks, activeGroupMembers } = useApp();
   if (activeGroupTasks.length === 0) return null;
@@ -59,8 +56,6 @@ export const ProgressCharts: React.FC<{ onOpenTasks: OpenTasks }> = ({ onOpenTas
     </div>
   );
 };
-
-// ---------------------------------------------------------------- 1. Tasks by status
 
 const StatusDonut: React.FC<{ onOpenTasks: OpenTasks }> = ({ onOpenTasks }) => {
   const { activeGroupTasks, t } = useApp();
@@ -140,9 +135,6 @@ const StatusDonut: React.FC<{ onOpenTasks: OpenTasks }> = ({ onOpenTasks }) => {
   );
 };
 
-// ---------------------------------------------------------------- 2. Progress over time
-
-/** The width of an element, kept up to date, so the chart draws in real pixels and its text stays readable on a phone. */
 function useWidth<T extends HTMLElement>() {
   const ref = useRef<T>(null);
   const [width, setWidth] = useState(0);
@@ -285,8 +277,6 @@ const BurnupChart: React.FC = () => {
     </div>
   );
 };
-
-// ---------------------------------------------------------------- 3. Progress by member
 
 const MEMBERS_SHOWN = 6;
 

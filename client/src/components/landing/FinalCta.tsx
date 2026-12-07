@@ -9,7 +9,7 @@ export const FinalCta: React.FC = () => {
   return (
     <Section>
       <Reveal>
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#840015] to-[#66000f] px-6 py-14 text-center shadow-xl sm:px-12 sm:py-20">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-deep to-brand-deeper px-6 py-14 text-center shadow-xl sm:px-12 sm:py-20">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0">
             <span className="lp-blob -left-10 -top-10 size-64 bg-[#ffffff1a]" />
             <span className="lp-blob lp-blob--slow -bottom-16 right-0 size-72 bg-[#ffffff14]" />
