@@ -1146,6 +1146,28 @@ test('a person can choose their own username to sign in with', async () => {
   assert.equal((await profile(m2, 'Mem Two', '')).status, 204);
 });
 
+test('the colour look is saved on the account and shown to its owner only', async () => {
+  const { m1, m2 } = sessions;
+  const me = async (who: Client) => (await who.get('/api/bootstrap')).body;
+
+  assert.equal((await me(m1)).currentUser.palette, 'angkor', 'Angkor is the default');
+  assert.equal((await m1.patch('/api/users/me/palette', { palette: 'neon' })).status, 400, 'only the known looks');
+  assert.equal((await m1.patch('/api/users/me/palette', { palette: 'jade' })).status, 204);
+
+  const own = await me(m1);
+  assert.equal(own.currentUser.palette, 'jade');
+  assert.ok(own.users.every((u: Json) => u.palette === undefined || u.id === own.currentUser.id), 'nobody else sees it');
+  assert.equal((await me(m2)).currentUser.palette, 'angkor', 'each person has their own');
+
+  // It comes back with the login, on any device
+  const login = await newClient().post('/api/auth/login', { email: 'm1@test.local', password: temp.m1 });
+  assert.equal(login.body.user.palette, 'jade');
+
+  assert.equal((await m1.patch('/api/users/me/palette', { palette: 'mekong' })).status, 204, 'the blue look too');
+  assert.equal((await me(m1)).currentUser.palette, 'mekong');
+  assert.equal((await m1.patch('/api/users/me/palette', { palette: 'angkor' })).status, 204);
+});
+
 test('a new due date on a team task changes it for everyone, except approved copies', async () => {
   const { lead, m1, m2 } = sessions;
   const read = async (id: string) => (await lead.get('/api/bootstrap')).body.tasks.find((x: Json) => x.id === id);
@@ -1164,4 +1186,20 @@ test('a new due date on a team task changes it for everyone, except approved cop
   assert.equal((await lead.patch(`/api/tasks/${ids3[0]}/deadline`, { dueDate: day(25) })).status, 204);
   assert.equal((await read(ids3[0])).dueDate, day(25));
   assert.equal((await read(ids3[1])).dueDate, day(20), 'approved work keeps its date');
+});
+
+test('the edit form moves the start date of a whole team task, the timeline moves one person', async () => {
+  const { lead } = sessions;
+  const read = async (id: string) => (await lead.get('/api/bootstrap')).body.tasks.find((x: Json) => x.id === id);
+  const [a, b] = (await lead.post(`/api/groups/${ids.g1}/tasks`, { title: 'Team start', assigneeIds: [ids.m1, ids.m2], dueDate: day(15) })).body.ids as string[];
+
+  assert.equal((await lead.patch(`/api/tasks/${a}/schedule`, { startDate: day(3), dueDate: day(16), dueTime: '09:30', wholeTeam: true })).status, 204);
+  for (const id of [a, b]) {
+    const task = await read(id);
+    assert.deepEqual([task.startDate, task.dueDate, task.dueTime], [day(3), day(16), '09:30'], 'both copies moved');
+  }
+
+  assert.equal((await lead.patch(`/api/tasks/${a}/schedule`, { startDate: day(5), dueDate: day(16) })).status, 204);
+  assert.equal((await read(a)).startDate, day(5));
+  assert.equal((await read(b)).startDate, day(3), 'without wholeTeam only that person moves');
 });

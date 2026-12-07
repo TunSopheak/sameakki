@@ -6,6 +6,9 @@
   --color-brand-dark: #66000f;
   --color-brand-soft: #fceaed;
   --color-brand-ink: #840015;
+  /* Same in light and dark */
+  --color-brand-deep: #840015;
+  --color-brand-deeper: #66000f;
   --color-black: #1a1410;
 
   /* Warm greys replace Tailwind's cool neutral scale */
@@ -48,22 +51,108 @@ html.dark {
   --color-neutral-800: #e8e1da;
   --color-neutral-900: #f5efe9;
   --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.4);
+  --color-raised: #3a2f28;
+}
+
+/* Jade */
+html[data-palette='jade'] {
+  --color-brand: #047857;
+  --color-brand-dark: #065f46;
+  --color-brand-soft: #e1f5ec;
+  --color-brand-ink: #047857;
+  --color-brand-deep: #047857;
+  --color-brand-deeper: #064e3b;
+  --color-black: #0f1a16;
+  --color-neutral-50: #f4f8f6;
+  --color-neutral-100: #e9f0ed;
+  --color-neutral-200: #d6e0dc;
+  --color-neutral-300: #c0ccc7;
+  --color-neutral-400: #5d6b65;
+  --color-neutral-500: #4c5954;
+  --color-neutral-600: #3b4742;
+  --color-neutral-700: #2d3733;
+  --color-neutral-800: #1f2825;
+  --color-neutral-900: #0f1a16;
+  --shadow-xs: 0 1px 2px rgb(15 26 22 / 0.05), 0 4px 12px rgb(15 26 22 / 0.05);
+}
+html.dark[data-palette='jade'] {
+  --color-white: #0f1b17;
+  --color-brand: #0b8059;
+  --color-brand-dark: #096b4a;
+  --color-brand-soft: #0f3328;
+  --color-brand-ink: #5ee6ac;
+  --color-neutral-50: #08110e;
+  --color-neutral-100: #16231e;
+  --color-neutral-200: #21312b;
+  --color-neutral-300: #2e4139;
+  --color-neutral-400: #8ea199;
+  --color-neutral-500: #a0b2aa;
+  --color-neutral-600: #b7c6bf;
+  --color-neutral-700: #cdd9d3;
+  --color-neutral-800: #e2ebe7;
+  --color-neutral-900: #eff6f3;
+  --color-raised: #21352d;
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.45);
+}
+
+/* Mekong */
+html[data-palette='mekong'] {
+  --color-brand: #0b5cad;
+  --color-brand-dark: #094b8e;
+  --color-brand-soft: #e7f0fa;
+  --color-brand-ink: #0b5cad;
+  --color-brand-deep: #0b5cad;
+  --color-brand-deeper: #083f78;
+  --color-black: #1d1d1d;
+  --color-neutral-50: #f3f2ef;
+  --color-neutral-100: #ebeae6;
+  --color-neutral-200: #dcdbd6;
+  --color-neutral-300: #c7c6c0;
+  --color-neutral-400: #666666;
+  --color-neutral-500: #575757;
+  --color-neutral-600: #474747;
+  --color-neutral-700: #363636;
+  --color-neutral-800: #262626;
+  --color-neutral-900: #1d1d1d;
+  --shadow-xs: 0 0 0 1px rgb(0 0 0 / 0.04), 0 2px 6px rgb(0 0 0 / 0.05);
+}
+html.dark[data-palette='mekong'] {
+  --color-white: #1b1f23;
+  --color-brand: #1c6cc0;
+  --color-brand-dark: #165a9f;
+  --color-brand-soft: #172d44;
+  --color-brand-ink: #78b6f5;
+  --color-neutral-50: #0d1013;
+  --color-neutral-100: #262b30;
+  --color-neutral-200: #31373d;
+  --color-neutral-300: #3f464d;
+  --color-neutral-400: #98a1a9;
+  --color-neutral-500: #aab2b9;
+  --color-neutral-600: #bfc6cc;
+  --color-neutral-700: #d4d9dd;
+  --color-neutral-800: #e7eaed;
+  --color-neutral-900: #f2f4f6;
+  --color-raised: #31373d;
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.5);
+}
+html[data-palette='mekong'] .angkor-watermark {
+  display: none;
 }
 /* Anything without an explicit text colour (inputs, plain buttons) inherits this */
 html.dark body {
-  color: #f5efe9;
+  color: var(--color-neutral-900);
 }
 html.dark :is(.text-black, .hover\:text-black:hover) {
-  color: #f5efe9;
+  color: var(--color-neutral-900);
 }
 html.dark .text-white {
   color: #fff;
 }
 html.dark :is(.bg-neutral-900, .bg-neutral-800) {
-  background-color: #3a2f28;
+  background-color: var(--color-raised);
 }
 html.dark .border-neutral-800 {
-  border-color: #4d4239;
+  border-color: var(--color-neutral-300);
 }
 /* The landing page is long and busy enough without the drawing behind its cards */
 html.landing-page .angkor-watermark {
@@ -141,6 +230,76 @@ html[lang='km'] :is(.tracking-wide, .tracking-wider) {
   .angkor-watermark {
     width: min(52rem, 70vw);
   }
+}
+
+/* Jade background: html::before is the glow, body::before the hexagons, body::after the lit hexagons */
+html[data-palette='jade'] {
+  --jade-hex: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 72.75'%3E%3Cpath d='M0 -20.37L17.64 -10.18L17.64 10.18L0 20.37L-17.64 10.18L-17.64 -10.18ZM42 -20.37L59.64 -10.18L59.64 10.18L42 20.37L24.36 10.18L24.36 -10.18ZM21 16L38.64 26.19L38.64 46.56L21 56.74L3.36 46.56L3.36 26.19ZM0 52.38L17.64 62.56L17.64 82.93L0 93.12L-17.64 82.93L-17.64 62.56ZM42 52.38L59.64 62.56L59.64 82.93L42 93.12L24.36 82.93L24.36 62.56Z'/%3E%3C/svg%3E");
+  --jade-lit: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 168 218.25'%3E%3Cpath d='M63 16L80.64 26.19L80.64 46.56L63 56.74L45.36 46.56L45.36 26.19ZM126 52.38L143.64 62.56L143.64 82.93L126 93.12L108.36 82.93L108.36 62.56ZM21 161.5L38.64 171.68L38.64 192.05L21 202.23L3.36 192.05L3.36 171.68ZM147 88.75L164.64 98.93L164.64 119.3L147 129.49L129.36 119.3L129.36 98.93Z'/%3E%3C/svg%3E");
+  --jade-fade: radial-gradient(ellipse 120% 105% at 100% 100%, #000 0%, rgb(0 0 0 / 0.65) 40%, transparent 82%);
+  --jade-glow-colour: var(--color-brand);
+}
+html.dark[data-palette='jade'] {
+  --jade-glow-colour: var(--color-brand-ink);
+}
+html[data-palette='jade'] .angkor-watermark {
+  display: none;
+}
+html[data-palette='jade']::before,
+html[data-palette='jade'] body::before,
+html[data-palette='jade'] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+html[data-palette='jade']::before {
+  background:
+    radial-gradient(ellipse 60% 55% at 92% 95%, color-mix(in srgb, var(--jade-glow-colour) 16%, transparent), transparent 70%),
+    radial-gradient(ellipse 40% 35% at 8% 0%, color-mix(in srgb, var(--jade-glow-colour) 8%, transparent), transparent 70%);
+  --jade-peak: 1;
+  opacity: var(--jade-peak);
+  animation: jade-breathe 9s ease-in-out infinite;
+}
+html[data-palette='jade'] body::before,
+html[data-palette='jade'] body::after {
+  background-color: var(--jade-glow-colour);
+  -webkit-mask-repeat: repeat, no-repeat;
+  mask-repeat: repeat, no-repeat;
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+html[data-palette='jade'] body::before {
+  opacity: 0.17;
+  -webkit-mask-image: var(--jade-hex), var(--jade-fade);
+  mask-image: var(--jade-hex), var(--jade-fade);
+  -webkit-mask-size: 42px 72.75px, 100% 100%;
+  mask-size: 42px 72.75px, 100% 100%;
+}
+html[data-palette='jade'] body::after {
+  --jade-peak: 0.32;
+  opacity: var(--jade-peak);
+  -webkit-mask-image: var(--jade-lit), var(--jade-fade);
+  mask-image: var(--jade-lit), var(--jade-fade);
+  -webkit-mask-size: 168px 218.25px, 100% 100%;
+  mask-size: 168px 218.25px, 100% 100%;
+  animation: jade-breathe 6s ease-in-out infinite;
+}
+html.dark[data-palette='jade'] body::before {
+  opacity: 0.15;
+}
+html.dark[data-palette='jade'] body::after {
+  --jade-peak: 0.26;
+}
+@keyframes jade-breathe {
+  0%, 100% { opacity: calc(var(--jade-peak) * 0.5); }
+  50% { opacity: var(--jade-peak); }
+}
+html.landing-page[data-palette='jade']::before,
+html.landing-page[data-palette='jade'] body::before,
+html.landing-page[data-palette='jade'] body::after {
+  display: none;
 }
 
 .flag-kh {
@@ -296,8 +455,8 @@ button:not(:disabled):active {
   to { background-position: 220% 0; }
 }
 @keyframes ping-soft {
-  0% { box-shadow: 0 0 0 0 rgb(132 0 21 / 0.35); }
-  100% { box-shadow: 0 0 0 10px rgb(132 0 21 / 0); }
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-brand) 35%, transparent); }
+  100% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--color-brand) 0%, transparent); }
 }
 
 .spring-in { animation: spring-in 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
@@ -325,11 +484,11 @@ button:not(:disabled):active {
 /* Main buttons glow when you point at them */
 button.bg-brand:not(:disabled):hover,
 a.bg-brand:hover {
-  box-shadow: 0 8px 22px rgb(132 0 21 / 0.3);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--color-brand) 30%, transparent);
 }
 html.dark button.bg-brand:not(:disabled):hover,
 html.dark a.bg-brand:hover {
-  box-shadow: 0 8px 22px rgb(255 90 110 / 0.28);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--color-brand-ink) 28%, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {

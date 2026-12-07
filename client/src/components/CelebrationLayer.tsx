@@ -12,7 +12,7 @@ interface Piece {
   drift: number;
 }
 
-const COLORS = ['#840015', '#c8102e', '#f2b83d', '#ffd978', '#ffffff', '#ff8fb1', '#7fd1c2'];
+const COLORS = ['var(--color-brand-deep)', '#c8102e', '#f2b83d', '#ffd978', '#ffffff', '#ff8fb1', '#7fd1c2'];
 const COUNT = 70;
 
 /** Confetti that falls over the screen for a moment. It is not shown to people who asked for less motion. */

@@ -43,7 +43,7 @@ const BUTTON_BASE =
 const BUTTON_VARIANTS: Record<Variant, string> = {
   primary: 'lp-shine relative overflow-hidden bg-brand text-white shadow-lg shadow-brand/25 hover:bg-brand-dark hover:shadow-xl hover:shadow-brand/30',
   secondary: 'border border-neutral-200 bg-white text-black hover:bg-neutral-100 hover:shadow-md',
-  onBrand: 'lp-shine relative overflow-hidden bg-[#ffffff] font-bold text-[#840015] shadow-lg hover:shadow-2xl',
+  onBrand: 'lp-shine relative overflow-hidden bg-[#ffffff] font-bold text-brand-deep shadow-lg hover:shadow-2xl',
   onBrandOutline: 'border-2 border-[#ffffff99] font-bold text-[#ffffff] hover:bg-[#ffffff1f]',
 };
 

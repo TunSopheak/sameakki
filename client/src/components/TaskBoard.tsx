@@ -600,6 +600,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
                     >
                       <Icons.date className="size-3.5 shrink-0" />
                       <span className="min-w-0">
+                        <span className="mr-1 font-medium opacity-70">{t.dueLabel}</span>
                         <span className="whitespace-nowrap">
                           {formatDateShort(task.dueDate, language)}
                           {task.dueTime ? ` · ${task.dueTime}` : ''}

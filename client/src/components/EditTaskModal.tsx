@@ -4,17 +4,22 @@ import { useApp } from '../context/AppContext';
 import { useEscape } from '../lib/useEscape';
 import type { Task, TaskPriority } from '../types';
 import { Icons } from './icons';
+import { DatePicker } from './pickers/DatePicker';
+import { TimePicker } from './pickers/TimePicker';
 
 const PRIORITIES: TaskPriority[] = ['low', 'medium', 'high', 'urgent'];
 const field = 'w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-black focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand/40';
 
 /** A leader changes what a task says. A team task changes for everyone who has it. */
 export const EditTaskModal: React.FC<{ task: Task | null; teamSize?: number; onClose: () => void }> = ({ task, teamSize = 1, onClose }) => {
-  const { t, editTask } = useApp();
+  const { t, editTask, scheduleWholeTask } = useApp();
   const [title, setTitle] = useState('');
   const [module, setModule] = useState('');
   const [description, setDescription] = useState('');
   const [priority, setPriority] = useState<TaskPriority>('medium');
+  const [startDate, setStartDate] = useState('');
+  const [dueDate, setDueDate] = useState('');
+  const [dueTime, setDueTime] = useState('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -23,6 +28,9 @@ export const EditTaskModal: React.FC<{ task: Task | null; teamSize?: number; onC
     setModule(task.module);
     setDescription(task.description);
     setPriority(task.priority);
+    setStartDate(task.startDate || task.dueDate);
+    setDueDate(task.dueDate);
+    setDueTime(task.dueTime || '');
   }, [task]);
 
   useEscape(!!task, onClose);
@@ -36,6 +44,9 @@ export const EditTaskModal: React.FC<{ task: Task | null; teamSize?: number; onC
     setSaving(true);
     try {
       await editTask(task.id, { title: title.trim(), module: module.trim(), description: description.trim(), priority });
+      if (startDate !== (task.startDate || task.dueDate) || dueDate !== task.dueDate || dueTime !== (task.dueTime || '')) {
+        await scheduleWholeTask(task.id, startDate, dueDate, dueTime || undefined);
+      }
       onClose();
     } catch {
       // The app shows the error; the form stays open
@@ -82,6 +93,37 @@ export const EditTaskModal: React.FC<{ task: Task | null; teamSize?: number; onC
         <div>
           <label className="mb-1 block text-xs font-bold text-black">{t.taskDescription}</label>
           <textarea rows={5} value={description} onChange={e => setDescription(e.target.value)} maxLength={5000} className={`${field} resize-y`} />
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div>
+            <label className="mb-1 block text-xs font-bold text-black">{t.taskStartDate}</label>
+            <DatePicker
+              required
+              value={startDate}
+              onChange={value => {
+                setStartDate(value);
+                if (value > dueDate) setDueDate(value);
+              }}
+              className={field}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-black">{t.taskDeadline} *</label>
+            <DatePicker
+              required
+              value={dueDate}
+              onChange={value => {
+                setDueDate(value);
+                if (value < startDate) setStartDate(value);
+              }}
+              className={field}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-black">{t.taskTime}</label>
+            <TimePicker value={dueTime} onChange={setDueTime} className={field} />
+          </div>
         </div>
 
         <div>

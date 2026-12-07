@@ -103,6 +103,7 @@ export const api = {
     patch(`/groups/${groupId}/members/${userId}/specialty`, { specialty }),
   updateProfile: (data: { name: string; nameKm?: string; specialty?: string; username?: string }) => patch('/users/me', data),
   updateAvatar: (avatar: string) => patch('/users/me/avatar', { avatar }),
+  updatePalette: (palette: string) => patch('/users/me/palette', { palette }),
   updateUserRole: (userId: string, role: Role, groupId?: string) => patch(`/users/${userId}/role`, { role, groupId }),
 
   createTask: (
@@ -125,7 +126,8 @@ export const api = {
   updateTaskProgress: (taskId: string, progress: number, memberNotes?: string) =>
     patch(`/tasks/${taskId}/progress`, { progress, memberNotes }),
   reassignTask: (taskId: string, assignedTo: string) => patch(`/tasks/${taskId}/assignee`, { assignedTo }),
-  scheduleTask: (taskId: string, startDate: string, dueDate: string) => patch(`/tasks/${taskId}/schedule`, { startDate, dueDate }),
+  scheduleTask: (taskId: string, startDate: string, dueDate: string, extra?: { dueTime?: string; wholeTeam?: boolean }) =>
+    patch(`/tasks/${taskId}/schedule`, { startDate, dueDate, ...extra }),
   updateTaskDeadline: (taskId: string, dueDate: string, dueTime?: string) =>
     patch(`/tasks/${taskId}/deadline`, { dueDate, dueTime }),
   approveTask: (taskId: string, feedback?: string) => post(`/tasks/${taskId}/approve`, { feedback }),

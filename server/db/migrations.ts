@@ -288,4 +288,15 @@ export const migrations: { id: string; sql: string }[] = [
       ALTER TABLE users ADD COLUMN telegram_all BOOLEAN NOT NULL DEFAULT true;
     `,
   },
+  {
+    id: '023_user_palette',
+    sql: `ALTER TABLE users ADD COLUMN palette TEXT NOT NULL DEFAULT 'angkor' CHECK (palette IN ('angkor', 'jade'))`,
+  },
+  {
+    id: '024_palette_mekong',
+    sql: `
+      ALTER TABLE users DROP CONSTRAINT IF EXISTS users_palette_check;
+      ALTER TABLE users ADD CONSTRAINT users_palette_check CHECK (palette IN ('angkor', 'jade', 'mekong'));
+    `,
+  },
 ];

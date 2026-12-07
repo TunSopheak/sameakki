@@ -2,6 +2,8 @@ import { celebrate } from '../lib/celebrate';
 import type { ImportedTask } from '@shared/taskImport';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ActivityEvent, BootstrapData, DailyLog, Group, Role, Task, TaskStatus, User } from '../types';
+import type { Palette } from '@shared/types';
+import { applyPalette, isPalette, rememberPalette, storedPalette } from '../lib/palette';
 import { translations, Language } from '../locales/translations';
 import { api, ApiError } from '../lib/api';
 import { todayLocal } from '../lib/dates';
@@ -13,6 +15,8 @@ interface AppContextType {
   language: Language;
   setLanguage: (lang: Language) => void;
   t: typeof translations['km'];
+  palette: Palette;
+  setPalette: (palette: Palette) => Promise<void>;
 
   status: SessionStatus;
   currentUser: User;
@@ -107,6 +111,7 @@ interface AppContextType {
   updateTaskProgress: (taskId: string, progress: number) => Promise<void>;
   updateTaskDeadline: (taskId: string, newDueDate: string, newDueTime?: string) => Promise<void>;
   rescheduleTask: (taskId: string, startDate: string, dueDate: string) => Promise<void>;
+  scheduleWholeTask: (taskId: string, startDate: string, dueDate: string, dueTime?: string) => Promise<void>;
   importTasks: (tasks: ImportedTask[], replace?: boolean) => Promise<void>;
   addTeamMembers: (taskId: string, userIds: string[]) => Promise<void>;
   requestTaskChanges: (taskId: string, feedback: string) => Promise<void>;
@@ -158,6 +163,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [data, setData] = useState<BootstrapData | null>(null);
   const [activeGroupId, setActiveGroupIdState] = useState<string>(() => readStorage(STORAGE_KEYS.ACTIVE_GROUP) || '');
   const [notice, setNotice] = useState<AppContextType['notice']>(null);
+  const [palette, setPaletteState] = useState<Palette>(storedPalette);
   const noticeTimer = useRef<number | undefined>(undefined);
 
   const t = translations[language];
@@ -213,6 +219,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [activeGroupId, isDemo]);
 
   const currentUser = data?.currentUser ?? EMPTY_USER;
+
+  useEffect(() => {
+    applyPalette(palette);
+  }, [palette]);
+  const accountPalette = isDemo ? undefined : data?.currentUser?.palette;
+  useEffect(() => {
+    if (!isPalette(accountPalette)) return;
+    rememberPalette(accountPalette);
+    setPaletteState(accountPalette);
+  }, [accountPalette]);
   const users = data?.users ?? [];
   const groups = data?.groups ?? [];
   const tasks = data?.tasks ?? [];
@@ -273,10 +289,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
   const quiet = (p: Promise<unknown>) => p.then(() => undefined, () => undefined);
 
+  const setPalette = async (next: Palette) => {
+    if (!demoRef.current) {
+      await run(() => api.updatePalette(next));
+      rememberPalette(next);
+    }
+    setPaletteState(next);
+  };
+
   const value: AppContextType = {
     language,
     setLanguage: setLanguageState,
     t,
+    palette,
+    setPalette,
 
     status,
     currentUser,
@@ -300,6 +326,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (demoRef.current) {
         demoRef.current = false;
         setIsDemo(false);
+        setPaletteState(storedPalette());
       } else {
         await api.logout().catch(() => undefined);
       }
@@ -384,6 +411,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     addTeamMembers: (taskId, userIds) => quiet(run(() => api.addTeamMembers(taskId, userIds))),
     reassignTask: (taskId, assignedTo) => quiet(run(() => api.reassignTask(taskId, assignedTo))),
     rescheduleTask: (taskId, startDate, dueDate) => quiet(run(() => api.scheduleTask(taskId, startDate, dueDate))),
+    scheduleWholeTask: (taskId, startDate, dueDate, dueTime) => run(() => api.scheduleTask(taskId, startDate, dueDate, { dueTime, wholeTeam: true })),
     updateTaskDeadline: (taskId, dueDate, dueTime) => quiet(run(() => api.updateTaskDeadline(taskId, dueDate, dueTime))),
     approveTask: async (taskId, feedback) => {
       try {

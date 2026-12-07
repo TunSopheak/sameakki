@@ -6,7 +6,7 @@ A team and task tracker in Khmer and English. Leaders create groups, assign task
 
 **Version:** 0.9.0 (public beta). See [CHANGELOG.md](CHANGELOG.md).
 
-**Features:** Khmer and English (flag menu in the header), light and dark mode (☾/☀ button in the header; it remembers your choice and follows the system setting at first), avatars, streaks and pokes, optional Telegram messages, task import from a spreadsheet, a Super Admin page with soft delete and restore, and a mobile tab bar.
+**Features:** Khmer and English (flag menu in the header), light and dark mode (☾/☀ button in the header; it remembers your choice and follows the system setting at first), three colour looks in **My settings** (Angkor maroon, the default; Jade green with a glowing honeycomb background; Mekong, a plain professional blue; saved on the account, and the last one used on a device also colours the landing page there; `client/src/lib/palette.ts`), avatars, streaks and pokes, optional Telegram messages, task import from a spreadsheet, a Super Admin page with soft delete and restore, and a mobile tab bar.
 
 **Contents:** [Run locally](#run-locally) · [Versions](#versions) · [Settings](#settings-env) · [Accounts and roles](#accounts-and-roles) · [How it works](#how-it-works) · [Telegram](#telegram-optional) · [Search (SEO)](#search-seo) · [Deploy](#deploy) · [Commands](#commands) · [Folders](#folders)
 

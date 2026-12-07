@@ -431,7 +431,7 @@ tasksRouter.patch('/tasks/:taskId/deadline', async (req, res) => {
 });
 
 const scheduleSchema = z
-  .object({ startDate: isoDate, dueDate: isoDate, dueTime: time.optional() })
+  .object({ startDate: isoDate, dueDate: isoDate, dueTime: time.optional(), wholeTeam: z.boolean().optional() })
   .refine(v => v.startDate <= v.dueDate, { message: START_AFTER_DUE, path: ['startDate'] });
 
 tasksRouter.patch('/tasks/:taskId/schedule', async (req, res) => {
@@ -443,8 +443,10 @@ tasksRouter.patch('/tasks/:taskId/schedule', async (req, res) => {
   if (task.status === 'approved') throw badRequest('An approved task cannot be rescheduled. Reopen it first.');
   const input = scheduleSchema.parse(req.body);
 
-  // The timeline moves one person's bar, so only this task changes (the due date chip changes the whole team task)
-  await db.transaction(tx => applySchedule(tx, user, task, input));
+  // The timeline moves one person's bar; the edit form moves the whole team task
+  await db.transaction(async tx => {
+    for (const target of input.wholeTeam ? await scheduleTargets(tx, task) : [task]) await applySchedule(tx, user, target, input);
+  });
   res.status(204).end();
 });
 
