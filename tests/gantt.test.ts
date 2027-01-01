@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_DAYS, buildRows, chartRange, clipSpan, dragSpan, fromDay, isLate, isWeekend, monthSegments, packLanes, pixelsToDays, spanDays, toDay, weekday } from '../client/src/components/timeline/ganttModel';
+import { MAX_DAYS, buildRows, teamStatus, chartRange, clipSpan, dragSpan, fromDay, isLate, isWeekend, monthSegments, packLanes, pixelsToDays, spanDays, toDay, weekday } from '../client/src/components/timeline/ganttModel';
 
 const task = (over: Record<string, unknown> = {}) =>
   ({ id: 't', title: 'T', assignedTo: 'u1', status: 'todo', startDate: '2026-03-02', dueDate: '2026-03-06', ...over }) as any;
@@ -143,4 +143,30 @@ test('clipping keeps the part of a bar that is in the window', () => {
   assert.equal(clipSpan({ start: 30, end: 40 }, 0, 20), null, 'wholly outside');
   assert.equal(clipSpan({ start: -9, end: -1 }, 0, 20), null);
   assert.deepEqual(clipSpan({ start: 20, end: 20 }, 0, 20), { start: 20, end: 20, clipped: false }, 'the last day counts');
+});
+
+test('a team task is one row in task view, and one row per person in member view', () => {
+  const copy = (id: string, user: string, status: string, dueDate = '2026-03-06') => task({ id, assignedTo: user, status, batchId: 'b1', dueDate });
+  const tasks = [copy('a', 'u1', 'approved'), copy('b', 'u2', 'in_progress', '2026-03-08'), copy('c', 'u3', 'todo'), task({ id: 'solo', assignedTo: 'u1' })];
+
+  const rows = buildRows(tasks, [user('u1'), user('u2'), user('u3')], 'task');
+  assert.equal(rows.length, 2, 'three copies and one single task make two rows');
+  const bar = rows.flatMap(r => r.items).find(i => i.team)!;
+  assert.equal(bar.team!.length, 3);
+  assert.equal(bar.end, toDay('2026-03-08'), 'the bar covers every copy');
+  assert.equal(bar.task.status, 'in_progress');
+
+  const byMember = buildRows(tasks, [user('u1'), user('u2'), user('u3')], 'member');
+  assert.equal(byMember.flatMap(r => r.items).length, 4, 'member view still shows each person\'s own task');
+  assert.ok(byMember.every(r => r.items.every(i => !i.team)));
+
+  assert.equal(buildRows([copy('a', 'u1', 'todo')], [user('u1')], 'task')[0].items[0].team, undefined, 'a team of one is a plain bar');
+});
+
+test('the status of a team bar follows the least finished work', () => {
+  const s = (...statuses: string[]) => teamStatus(statuses.map(status => task({ status })));
+  assert.equal(s('approved', 'approved'), 'approved');
+  assert.equal(s('approved', 'ready_for_review'), 'ready_for_review');
+  assert.equal(s('approved', 'todo'), 'in_progress');
+  assert.equal(s('todo', 'todo'), 'todo');
 });

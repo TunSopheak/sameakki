@@ -10,7 +10,7 @@ import { Icons } from '../icons';
 const LEGEND: Task['status'][] = ['todo', 'in_progress', 'ready_for_review', 'approved'];
 
 export const TimelineView: React.FC<{ onOpenAssignTask: () => void }> = ({ onOpenAssignTask }) => {
-  const { t, users, activeGroup, activeGroupTasks, activeGroupMembers, isTeamLead, rescheduleTask } = useApp();
+  const { t, users, activeGroup, activeGroupTasks, activeGroupMembers, isTeamLead, rescheduleTask, scheduleWholeTask } = useApp();
   const [groupBy, setGroupBy] = useState<'task' | 'member'>('task');
   const [zoom, setZoom] = useState<Zoom>('day');
   const [hideDone, setHideDone] = useState(false);
@@ -20,7 +20,9 @@ export const TimelineView: React.FC<{ onOpenAssignTask: () => void }> = ({ onOpe
   const tasks = hideDone ? activeGroupTasks.filter(task => task.status !== 'approved') : activeGroupTasks;
   const selected = tasks.find(task => task.id === selectedId);
   const canEdit = (task: Task) => isTeamLead && task.status !== 'approved';
-  const reschedule = (task: Task, startDate: string, dueDate: string) => rescheduleTask(task.id, startDate, dueDate);
+  const reschedule = (task: Task, startDate: string, dueDate: string, wholeTeam = false) =>
+    wholeTeam ? scheduleWholeTask(task.id, startDate, dueDate).catch(() => undefined) : rescheduleTask(task.id, startDate, dueDate);
+  const team = groupBy === 'task' && selected?.batchId ? tasks.filter(task => task.batchId === selected.batchId) : [];
 
   const statusLabel: Record<Task['status'], string> = {
     todo: t.taskStatusTodo,
@@ -119,8 +121,9 @@ export const TimelineView: React.FC<{ onOpenAssignTask: () => void }> = ({ onOpe
       {selected && (
         <TaskDetailPanel
           task={selected}
+          team={team.length > 1 ? team : undefined}
           assignee={users.find(u => u.id === selected.assignedTo)}
-          canEdit={canEdit(selected)}
+          canEdit={team.length > 1 ? team.some(canEdit) : canEdit(selected)}
           onReschedule={reschedule}
           onClose={() => setSelectedId(null)}
         />

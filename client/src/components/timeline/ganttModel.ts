@@ -97,6 +97,8 @@ export function monthSegments(from: number, to: number): Segment[] {
 
 export interface GanttItem extends Span {
   task: Task;
+  /** Every copy of a team task, when the bar stands for all of them */
+  team?: Task[];
 }
 
 export interface GanttRow {
@@ -113,12 +115,38 @@ export const toItem = (task: Task): GanttItem => {
   return { task, start: Math.min(start, end), end };
 };
 
+export const teamStatus = (tasks: Task[]): Task['status'] => {
+  if (tasks.every(task => task.status === 'approved')) return 'approved';
+  if (tasks.every(task => task.status === 'approved' || task.status === 'ready_for_review')) return 'ready_for_review';
+  return tasks.some(task => task.status !== 'todo') ? 'in_progress' : 'todo';
+};
+
+export const toTeamItem = (tasks: Task[]): GanttItem => {
+  const items = tasks.map(toItem).sort((a, b) => a.start - b.start || a.task.id.localeCompare(b.task.id));
+  return {
+    task: { ...items[0].task, status: teamStatus(tasks) },
+    start: Math.min(...items.map(item => item.start)),
+    end: Math.max(...items.map(item => item.end)),
+    team: tasks,
+  };
+};
+
 export const isLate = (task: Task, today: number): boolean => (task.status === 'todo' || task.status === 'in_progress') && toDay(task.dueDate) < today;
 
 export function buildRows(tasks: Task[], members: User[], groupBy: 'task' | 'member'): GanttRow[] {
   const items = tasks.map(toItem);
   if (groupBy === 'task') {
-    return [...items].sort((a, b) => a.start - b.start || a.end - b.end || a.task.title.localeCompare(b.task.title)).map(item => ({ id: item.task.id, kind: 'task', items: [item] }));
+    const teams = new Map<string, Task[]>();
+    for (const task of tasks) if (task.batchId) teams.set(task.batchId, [...(teams.get(task.batchId) ?? []), task]);
+    const seen = new Set<string>();
+    const bars = items.flatMap(item => {
+      const team = item.task.batchId ? teams.get(item.task.batchId) : undefined;
+      if (!team || team.length < 2) return [item];
+      if (seen.has(item.task.batchId!)) return [];
+      seen.add(item.task.batchId!);
+      return [toTeamItem(team)];
+    });
+    return bars.sort((a, b) => a.start - b.start || a.end - b.end || a.task.title.localeCompare(b.task.title)).map(item => ({ id: item.task.id, kind: 'task', items: [item] }));
   }
 
   const rows: GanttRow[] = [];

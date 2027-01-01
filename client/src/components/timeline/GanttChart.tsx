@@ -55,7 +55,7 @@ interface GanttChartProps {
   selectedId: string | null;
   canEdit: (task: Task) => boolean;
   onSelect: (id: string | null) => void;
-  onReschedule: (task: Task, startDate: string, dueDate: string) => Promise<void>;
+  onReschedule: (task: Task, startDate: string, dueDate: string, wholeTeam: boolean) => Promise<void>;
   focusToken: number;
 }
 
@@ -105,7 +105,7 @@ export const GanttChart: React.FC<GanttChartProps> = ({ tasks, members, groupBy,
     if (next.start === item.start && next.end === item.end) return;
     setPending(p => ({ ...p, [item.task.id]: next }));
     try {
-      await onReschedule(item.task, fromDay(next.start), fromDay(next.end));
+      await onReschedule(item.task, fromDay(next.start), fromDay(next.end), !!item.team);
     } finally {
       setPending(p => Object.fromEntries(Object.entries(p).filter(([id]) => id !== item.task.id)));
     }
@@ -139,27 +139,28 @@ export const GanttChart: React.FC<GanttChartProps> = ({ tasks, members, groupBy,
       );
     }
     if (row.kind === 'lane') return null;
-    const { task } = row.items[0];
+    const { task, team } = row.items[0];
     return (
       <div className="min-w-0">
         <p className={`truncate text-xs font-semibold ${task.status === 'approved' ? 'text-neutral-500 line-through' : ''}`}>{task.title}</p>
-        <p className="truncate text-[11px] text-neutral-500">{assigneeName(task) ?? t.ganttNobody}</p>
+        <p className="truncate text-[11px] text-neutral-500">{team ? t.teamTaskPeople.replace('{n}', String(team.length)) : (assigneeName(task) ?? t.ganttNobody)}</p>
       </div>
     );
   };
 
   const renderBar = (item: GanttItem, row: GanttRow) => {
-    const { task } = item;
+    const { task, team } = item;
     const span = spanOf(item);
     const shown = clipSpan(span, from, to);
     if (!shown) return null; // entirely outside the days drawn
     // A cut-off bar cannot be dragged
     const editable = canEdit(task) && !shown.clipped;
-    const late = isLate(task, today);
+    const late = team ? team.some(copy => isLate(copy, today)) : isLate(task, today);
     const dragging = drag?.id === task.id;
     const width = spanDays(shown) * px - 2;
     const label = row.kind === 'task' ? `${spanDays(span)} ${t.ganttDaysShort}` : task.title;
-    const summary = `${task.title} · ${assigneeName(task) ?? t.ganttNobody} · ${fromDay(span.start)} → ${fromDay(span.end)}`;
+    const who = team ? t.teamTaskPeople.replace('{n}', String(team.length)) : (assigneeName(task) ?? t.ganttNobody);
+    const summary = `${task.title} · ${who} · ${fromDay(span.start)} → ${fromDay(span.end)}`;
 
     return (
       <div
@@ -189,6 +190,12 @@ export const GanttChart: React.FC<GanttChartProps> = ({ tasks, members, groupBy,
         {late && <Icons.warning className="size-3 shrink-0" aria-label={t.ganttOverdue} />}
         {task.status === 'approved' && <Icons.confirm className="size-3 shrink-0" />}
         {width > 70 && <span className="truncate">{label}</span>}
+        {team && width > 110 && (
+          <span className="ml-auto inline-flex shrink-0 items-center gap-1 opacity-80">
+            <Icons.members className="size-3" />
+            {team.length}
+          </span>
+        )}
 
         {editable && (
           <>
@@ -276,7 +283,12 @@ export const GanttChart: React.FC<GanttChartProps> = ({ tasks, members, groupBy,
               className={`relative z-10 flex border-b border-neutral-100 ${row.kind === 'header' ? 'bg-neutral-50/80' : ''}`}
               style={{ height: row.kind === 'header' ? HEADER_ROW_HEIGHT : ROW_HEIGHT }}
             >
-              <div className={`${sticky} flex items-center px-3 ${row.kind === 'header' ? 'bg-neutral-50' : 'bg-white'}`}>{renderLabel(row)}</div>
+              <div
+                className={`${sticky} flex items-center px-3 ${row.kind === 'header' ? 'bg-neutral-50' : 'bg-white'} ${row.kind === 'task' ? 'cursor-pointer hover:bg-neutral-50' : ''}`}
+                onClick={row.kind === 'task' ? () => onSelect(row.items[0].task.id) : undefined}
+              >
+                {renderLabel(row)}
+              </div>
               <div className="relative" style={{ width: trackWidth }}>
                 {row.items.map(item => renderBar(item, row))}
               </div>

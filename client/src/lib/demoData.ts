@@ -47,6 +47,10 @@ export function buildDemoData(): BootstrapData {
     task('demo-t3', 'Create the tasks API', 'demo-2', 'ready_for_review', 'high', -3, 1, 'Backend'),
     task('demo-t4', 'Write the user guide', 'demo-3', 'todo', 'low', 2, 7, 'Docs'),
     task('demo-t5', 'Fix the mobile menu', 'demo-1', 'todo', 'urgent', 0, 2, 'Frontend'),
+    ...(['demo-1', 'demo-2', 'demo-3'] as const).map((person, i) => ({
+      ...task(`demo-team-${i}`, 'Integration day: test everything together', person, i === 0 ? 'in_progress' : 'todo', 'high', 3, 9, 'QA'),
+      batchId: 'demo-team',
+    })),
   ];
 
   const log = (id: string, userId: string, title: string, items: [string, boolean][], status: DailyLog['status']): DailyLog => ({
